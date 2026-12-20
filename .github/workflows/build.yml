@@ -1,0 +1,53 @@
+name: Build DTempleSu dylib
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v7
+
+      - name: 记录工具链版本
+        run: |
+          xcodebuild -version
+          echo "iPhoneOS SDK: $(xcrun --sdk iphoneos --show-sdk-path)"
+          clang --version
+
+      - name: 安装 ldid
+        run: brew install ldid
+
+      - name: 编译 dylib
+        run: |
+          set -eu
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          VERSION="1.0.3"
+          BUILD_TIME="$(TZ=Asia/Shanghai date '+%Y-%m-%d')"
+          clang -target arm64-apple-ios14.0 -isysroot "$SDK" -dynamiclib -fobjc-arc \
+            -fvisibility=hidden -Oz -fno-ident -Wl,-x -Wl,-S -Wl,-dead_strip \
+            -ISources -Wno-deprecated-declarations \
+            -DDAI_VERSION="\"$VERSION\"" -DDAI_BUILD_TIME="\"$BUILD_TIME\"" -DDAI_BUILD_TAG='"dtemplesu"' \
+            -framework UIKit -framework Foundation -framework CoreGraphics -framework QuartzCore \
+            -framework Security \
+            Tweak.m Sources/*.m -o DTempleSu.dylib
+          ldid -S DTempleSu.dylib
+          shasum -a 256 DTempleSu.dylib > DTempleSu.dylib.sha256
+          echo "=== 产物 ==="
+          ls -lh DTempleSu.dylib
+          file DTempleSu.dylib
+          otool -l DTempleSu.dylib | grep -A2 LC_ID_DYLIB | head -3 || true
+          cat DTempleSu.dylib.sha256
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v7
+        with:
+          name: DTempleSu-dylib-1.0.3-${{ github.run_number }}
+          path: |
+            DTempleSu.dylib
+            DTempleSu.dylib.sha256
+          if-no-files-found: error
