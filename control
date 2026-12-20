@@ -1,0 +1,8 @@
+Package: com.templelab.dtemplesu
+Name: DTempleSu
+Version: 1.0.3
+Architecture: iphoneos-arm64
+Description: Account / groupon / pay status probe for Aweme (arm64, iOS 14.0+).
+Maintainer: DTempleSu
+Section: Tweaks
+Depends: firmware (>= 14.0)
